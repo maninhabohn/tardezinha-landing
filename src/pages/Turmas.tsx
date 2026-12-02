@@ -17,6 +17,12 @@ interface TurmaT {
   aviso_responsavel: boolean; preco_entrada_centavos: number; inscricoes: Insc[]
 }
 const br = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+interface PedidoT {
+  id: string; turma_nome: string; organizadora_nome: string; organizadora_whatsapp: string; evento_data: string
+  qtd_criancas: number | null; modelo: string; quer_lanche: boolean; lanche_total_centavos: number; obs: string | null
+  horario: string | null; itens: { nome: string; qtd: number; preco_centavos: number }[]
+}
+const hoje = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10)
 
 export function Turmas() {
   // 13/11/2026: Turmas e links = ADM (chave ?key=). Com a chave da equipe do dia o banco recusa.
@@ -28,6 +34,10 @@ export function Turmas() {
   const [nova, setNova] = useState({ aniv: '', org: '', whats: '', data: '', horario: '', piso: 12, modelo: 'turma_mae_paga' })
   const [aberta, setAberta] = useState('')
   const [msg, setMsg] = useState('')
+  const [pedidos, setPedidos] = useState<PedidoT[]>([])
+  const [horaPedido, setHoraPedido] = useState<Record<string, string>>({})
+  const [msgPedido, setMsgPedido] = useState('')
+  const [verAntigas, setVerAntigas] = useState(false)
 
   useEffect(() => { document.title = 'Turmas — Tardezinha (equipe)' }, [])
   const carregar = useCallback(async () => {
@@ -35,7 +45,26 @@ export function Turmas() {
     const r = data as { ok: boolean; turmas: TurmaT[] }
     if (!r?.ok) { setNegado(true); return }
     setTurmas(r.turmas)
+    const { data: pd } = await supabase.rpc('tz_pedidos_turma_lista', { p_key: k })
+    setPedidos(((pd as { ok: boolean; pedidos: PedidoT[] })?.pedidos) ?? [])
   }, [k])
+  // 01/12: escolheu a data da turma nova → o horário vem da 1ª turma do dia (ou da edição)
+  useEffect(() => {
+    if (!nova.data) return
+    supabase.rpc('tz_pedido_turma_dia', { p_dia: nova.data }).then(({ data }) => {
+      const h = (data as { horario: string | null })?.horario
+      if (h) setNova(n => (n.horario ? n : { ...n, horario: h }))
+    })
+  }, [nova.data])
+  async function decidir(p: PedidoT, aprovar: boolean) {
+    if (!aprovar && !confirm(`Recusar o pedido de ${p.turma_nome}?`)) return
+    setMsgPedido('')
+    const { data } = await supabase.rpc('tz_pedido_turma_decidir', { p_key: k, p_id: p.id, p_aprovar: aprovar, p_horario: horaPedido[p.id] || null })
+    const r = data as { ok: boolean; motivo?: string; token?: string }
+    if (!r?.ok) { setMsgPedido(r?.motivo || 'Não deu.'); return }
+    setMsgPedido(aprovar ? `Turma criada! O link está na lista abaixo, é só mandar pra ${p.organizadora_nome.split(' ')[0]}.` : 'Pedido recusado.')
+    carregar()
+  }
   useEffect(() => { carregar() }, [carregar])
 
   async function copiar(t: TurmaT, qual: 'turma' | 'mae' | 'msg' = 'turma') {
@@ -76,9 +105,43 @@ export function Turmas() {
         <h1 className="text-3xl font-extrabold text-gray-800">Turmas</h1>
         <p className="mt-1 text-sm text-gray-500"><b>A mãe paga:</b> o convidado só confirma presença (sem Pix). A mãe acompanha pelo link dela e só recebe mensagem quando tu mandares. <b>Cada família paga:</b> o comprovante no 1165 marca <b>pago</b> sozinho em até 1 hora. Nos dois, 7 dias antes e no dia que a lista fecha, entra um lembrete na pauta da Ana.</p>
 
-        {turmas.length === 0 && <p className="mt-6 rounded-xl bg-white p-4 text-gray-500">Nenhuma turma ainda.</p>}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button onClick={async () => { try { await navigator.clipboard.writeText(`${BASE}/pedir-turma`) } catch { /* segue */ } setCopiado('pedir'); setTimeout(() => setCopiado(''), 1600) }}
+            className="rounded-xl bg-green-600 px-4 py-2 text-sm font-bold text-white">{copiado === 'pedir' ? 'Copiado ✓' : '📋 Copiar link pra mãe pedir turma'}</button>
+          <a href="#criar" className="rounded-xl border-2 border-purple-700 px-4 py-2 text-sm font-bold text-purple-700">➕ Criar turma eu mesma</a>
+        </div>
+        <p className="mt-1 text-xs text-gray-500">A mãe preenche tudo (data, quantas crianças, quem paga, lanche). O pedido cai na pauta da Ana e aparece aqui pra aprovar.</p>
 
-        {turmas.map(t => {
+        {msgPedido && <p className="mt-4 rounded-lg bg-purple-50 p-3 text-sm font-semibold text-purple-800">{msgPedido}</p>}
+        {pedidos.length > 0 && (
+          <section className="mt-5 rounded-2xl border-2 border-amber-300 bg-amber-50 p-5">
+            <h2 className="text-lg font-extrabold text-amber-900">📥 Pedidos esperando ({pedidos.length})</h2>
+            {pedidos.map(p => (
+              <div key={p.id} className="mt-3 rounded-xl bg-white p-4 border border-amber-200">
+                <p className="text-lg font-extrabold text-gray-800">{p.turma_nome}</p>
+                <p className="text-sm text-gray-600">{br(p.evento_data)} · {p.horario ?? 'dia sem horário'} · {p.organizadora_nome} ({p.organizadora_whatsapp})</p>
+                <p className="text-sm text-gray-600">{p.qtd_criancas ?? '?'} crianças · {p.modelo === 'turma_mae_paga' ? 'a mãe paga todas' : 'cada família paga a sua'}</p>
+                <p className="text-sm text-gray-600">{p.quer_lanche ? `🍔 ${p.itens.map(i => `${i.qtd} ${i.nome}`).join(' + ')} = ${reais(p.lanche_total_centavos)}` : '🍔 sem lanche'}</p>
+                {p.obs && <p className="text-sm text-gray-600">📝 {p.obs}</p>}
+                {!p.horario && <input value={horaPedido[p.id] || ''} onChange={e => setHoraPedido(h => ({ ...h, [p.id]: e.target.value }))}
+                  className="mt-2 w-full rounded-lg border-2 border-gray-200 p-2 text-sm" placeholder="Horário (ex.: 17h45 às 21h45)" />}
+                <div className="mt-3 flex gap-2">
+                  <button onClick={() => decidir(p, true)} className="rounded-lg bg-green-600 px-4 py-2 text-sm font-bold text-white">✓ Aprovar e criar a turma</button>
+                  <button onClick={() => decidir(p, false)} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-bold text-gray-600">Recusar</button>
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {turmas.length === 0 && <p className="mt-6 rounded-xl bg-white p-4 text-gray-500">Nenhuma turma ainda.</p>}
+        {turmas.some(t => t.evento_data < hoje()) && (
+          <button onClick={() => setVerAntigas(v => !v)} className="mt-4 text-sm font-bold text-gray-500 underline">
+            {verAntigas ? 'Esconder turmas que já passaram' : `Ver turmas que já passaram (${turmas.filter(t => t.evento_data < hoje()).length})`}
+          </button>
+        )}
+
+        {turmas.filter(t => verAntigas || t.evento_data >= hoje()).map(t => {
           const pagas = t.inscricoes.filter(i => i.status === 'pago')
           const falta = Math.max(t.piso_criancas - pagas.length, 0)
           const mae = t.modelo === 'turma_mae_paga'
@@ -172,7 +235,7 @@ export function Turmas() {
           )
         })}
 
-        <form onSubmit={criar} className="mt-8 rounded-2xl bg-white p-5 shadow-sm border border-gray-200 space-y-3">
+        <form id="criar" onSubmit={criar} className="mt-8 rounded-2xl bg-white p-5 shadow-sm border border-gray-200 space-y-3">
           <h2 className="text-lg font-extrabold text-gray-800">Criar turma nova</h2>
           <p className="text-xs text-gray-500">Só depois que a data estiver confirmada na agenda e o sinal de R$ 200 pago.</p>
           <div className="grid grid-cols-2 gap-2">
@@ -189,7 +252,7 @@ export function Turmas() {
           <input required value={nova.whats} onChange={e => setNova({ ...nova, whats: e.target.value })} className="w-full rounded-lg border-2 border-gray-200 p-3" placeholder="WhatsApp da responsável com DDD" />
           <div className="grid grid-cols-2 gap-3">
             <input required type="date" value={nova.data} onChange={e => setNova({ ...nova, data: e.target.value })} className="rounded-lg border-2 border-gray-200 p-3" />
-            <input value={nova.horario} onChange={e => setNova({ ...nova, horario: e.target.value })} className="rounded-lg border-2 border-gray-200 p-3" placeholder="Horário (ex.: 15h às 19h)" />
+            <input value={nova.horario} onChange={e => setNova({ ...nova, horario: e.target.value })} className="rounded-lg border-2 border-gray-200 p-3" placeholder="Horário (vem sozinho se o dia já tem turma)" />
           </div>
           <button className="w-full rounded-xl bg-purple-700 py-3 font-bold text-white">Criar turma e gerar o link</button>
         </form>
