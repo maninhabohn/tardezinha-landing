@@ -31,7 +31,7 @@ export function Turmas() {
   const [turmas, setTurmas] = useState<TurmaT[] | null>(null)
   const [negado, setNegado] = useState(false)
   const [copiado, setCopiado] = useState('')
-  const [nova, setNova] = useState({ aniv: '', org: '', whats: '', data: '', horario: '', piso: 12, modelo: 'turma_mae_paga' })
+  const [nova, setNova] = useState({ aniv: '', org: '', whats: '', data: '', horario: '', piso: 15, modelo: 'turma_mae_paga' })
   const [aberta, setAberta] = useState('')
   const [msg, setMsg] = useState('')
   const [pedidos, setPedidos] = useState<PedidoT[]>([])
@@ -90,7 +90,7 @@ export function Turmas() {
     })
     const r = data as { ok: boolean; motivo?: string }
     if (!r?.ok) { setMsg(r?.motivo || 'Não deu pra criar.'); return }
-    setNova({ aniv: '', org: '', whats: '', data: '', horario: '', piso: 12, modelo: 'turma_mae_paga' })
+    setNova({ aniv: '', org: '', whats: '', data: '', horario: '', piso: 15, modelo: 'turma_mae_paga' })
     setMsg('Turma criada. O link está na lista abaixo.')
     carregar()
   }

@@ -265,7 +265,7 @@ export function Grupo() {
             Adulto não paga entrada
           </p>
           <p className="mt-1 text-sm text-white/70">
-            A partir de 12, a gente abre um dia pra tua turma
+            Juntando 15 crianças, a gente abre um dia pra tua turma
           </p>
         </div>
       </div>
