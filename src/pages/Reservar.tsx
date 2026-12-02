@@ -295,7 +295,7 @@ export function Reservar() {
     const ehGrupo = ativasList.length >= 6 && !!dataDaEdicao && dataDaEdicao <= '2026-11-30'
     const hojeBR = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10)
     const ehNoDia = !!dataDaEdicao && dataDaEdicao <= hojeBR
-    const valorPorCrianca = ehGrupo ? 40 : ehNoDia ? 50 : 45
+    const valorPorCrianca = ehGrupo ? 40 : ehNoDia ? 55 : 45  // 02/12/2026 Maninha: no dia R$55
     const totalEstimado = ativasList.length * valorPorCrianca
 
     const { error: errReserva } = await supabase
@@ -570,7 +570,7 @@ export function Reservar() {
             : 'Uma tarde inteira + 4 horas de diversão. Tu descansa, a criançada brinca.'}
         </p>
         <div className="mt-3 inline-block rounded-lg bg-sdb-purple/10 px-5 py-2">
-          <p className="text-lg text-sdb-purple-dark font-bold">R$45 antecipado · R$50 na hora · Adulto não paga</p>
+          <p className="text-lg text-sdb-purple-dark font-bold">R$45 antecipado · R$55 no dia · Adulto não paga</p>
           <p className="mt-1 text-sm text-sdb-purple-dark/80">👥 Juntou 15 crianças? A casa abre uma Tardezinha pra tua turma: R$45 por criança</p>
         </div>
       </div>

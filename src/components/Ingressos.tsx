@@ -95,7 +95,7 @@ export function Ingressos() {
               {expirou ? 'Valor único' : 'Na hora'}
             </p>
             <p className="mt-3 font-display text-6xl text-sdb-purple">
-              R$ 50<span className="text-3xl">,00</span>
+              R$ 55<span className="text-3xl">,00</span>
             </p>
             <p className="mt-3 text-sm text-sdb-text/70">
               Sujeito a disponibilidade

@@ -193,7 +193,7 @@ export function Turma() {
           <p className="mt-1">Adulto não paga entrada.</p>
           {info.no_dia
             ? <p className="mt-1">Hoje é o dia da festa: a inscrição segue aberta aqui, com o valor da entrada na hora.</p>
-            : <p className="mt-1">Esse valor vale até <b>{vespera}</b>. No dia da festa a inscrição segue aberta, com o valor da entrada na hora (R$ 50).</p>}
+            : <p className="mt-1">Esse valor vale até <b>{vespera}</b>. No dia da festa a inscrição segue aberta, com o valor da entrada no dia (R$ 55).</p>}
         </div>
         )}
 
