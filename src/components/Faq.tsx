@@ -52,6 +52,12 @@ const faqs: FaqItem[] = [
       'A partir de 5 anos a criança fica sem acompanhante com a equipe de monitoria. Menores de 5 podem participar desde que acompanhados de um responsável o tempo todo.',
   },
   {
+    // 02/12/2026 (Maninha): toda criança paga, de qualquer idade; o adulto segue sem pagar.
+    pergunta: 'Criança pequena paga?',
+    resposta:
+      'Paga, sim: toda criança paga a entrada, de qualquer idade. A Tardezinha é uma tarde num parque de brinquedos, e quem traz a criança traz pra ela se divertir. O adulto que acompanha segue sem pagar.',
+  },
+  {
     pergunta: 'O que tá incluso no ingresso?',
     resposta:
       'Mais de 20 brinquedos liberados (Tobogã, Escalada, Nerf Inflável e muito mais) + pipoca e água liberada. Quer mais coisa? Tem o bar funcionando durante todo o evento.',
