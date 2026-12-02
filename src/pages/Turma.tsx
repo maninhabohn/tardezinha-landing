@@ -13,7 +13,7 @@ import { pixCopiaECola, reais } from '../lib/pix'
 interface Item { id: string; nome: string; descricao: string | null; preco_centavos: number }
 interface Info {
   ok: boolean; mae_paga: boolean; aniversariante: string; organizadora: string; evento_data: string; horario: string | null
-  lista_fecha_em: string; aberta: boolean; preco_entrada_centavos: number; piso: number
+  lista_fecha_em: string; aberta: boolean; preco_entrada_centavos: number; piso: number; no_dia?: boolean
   pagas: number; inscritas: number; itens: Item[]
 }
 interface Feito { codigo: string; total_centavos: number; lanches: string; mae_paga?: boolean }
@@ -173,7 +173,10 @@ export function Turma() {
     </div>
   )
 
-  const fecha = `${info.lista_fecha_em.slice(8, 10)}/${info.lista_fecha_em.slice(5, 7)}`
+  // 02/12/2026 (Maninha): a lista NAO fecha antes da festa. Ate a vespera e o preco antecipado;
+  // no dia segue aberta com o preco da hora (o banco ja devolve o valor certo em preco_entrada_centavos).
+  const vesp = new Date(new Date(info.evento_data + 'T12:00:00').getTime() - 86400000)
+  const vespera = `${String(vesp.getDate()).padStart(2, '0')}/${String(vesp.getMonth() + 1).padStart(2, '0')}`
   return (
     <div className="min-h-screen bg-gray-50">
       {cabecalho}
@@ -182,13 +185,15 @@ export function Turma() {
         <div className="rounded-2xl bg-white p-5 shadow-sm border border-gray-200 text-gray-700">
           <p className="text-lg font-extrabold text-sdb-purple">🎈 Tem festa e a tua criança foi convidada!</p>
           <p className="mt-2">São 4 horas de brinquedos, correria e a nossa equipe brincando junto. A entrada é presente de quem convidou, e adulto também entra sem pagar.</p>
-          <p className="mt-2">Confirma aqui <b>até {fecha}</b> pra gente deixar tudo pronto pra ela 💜</p>
+          <p className="mt-2">Confirma aqui <b>o quanto antes</b> pra gente deixar tudo pronto pra ela 💜</p>
         </div>
         ) : (
         <div className="rounded-2xl bg-white p-5 shadow-sm border border-gray-200 text-gray-700">
           <p><b>{reais(info.preco_entrada_centavos)}</b> a entrada da criança. 4 horas de brinquedos com a nossa equipe.</p>
           <p className="mt-1">Adulto não paga entrada.</p>
-          <p className="mt-1">Inscrição e pagamento <b>até {fecha}</b>. Depois disso, entrada na porta.</p>
+          {info.no_dia
+            ? <p className="mt-1">Hoje é o dia da festa: a inscrição segue aberta aqui, com o valor da entrada na hora.</p>
+            : <p className="mt-1">Esse valor vale até <b>{vespera}</b>. No dia da festa a inscrição segue aberta, com o valor da entrada na hora (R$ 50).</p>}
         </div>
         )}
 
