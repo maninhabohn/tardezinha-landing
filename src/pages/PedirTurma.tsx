@@ -126,7 +126,7 @@ export function PedirTurma() {
           {dia && infoDia && !cedoDemais && (
             <p className="rounded-lg bg-purple-50 p-3 text-sm text-gray-700">
               {infoDia.horario
-                ? <>🕓 Nesse dia a festa é <b>{infoDia.horario}</b>.</>
+                ? <>🕓 Nesse dia a festa é <b>{infoDia.horario}</b>. Se precisar de outro horário, <a className="font-bold text-sdb-purple underline" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Oi! Quero fazer a festa da turma na Tardezinha e queria ver outro horário.')}`}>fala com a equipe no WhatsApp</a>.</>
                 : <>🕓 O horário a gente combina contigo no WhatsApp.</>}
             </p>
           )}
