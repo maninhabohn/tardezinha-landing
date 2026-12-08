@@ -184,12 +184,12 @@ export function Turma() {
         {info.mae_paga ? (
         <div className="rounded-2xl bg-white p-5 shadow-sm border border-gray-200 text-gray-700">
           <p className="text-lg font-extrabold text-sdb-purple">🎈 Tem festa e a tua criança foi convidada!</p>
-          <p className="mt-2">São 4 horas de brinquedos, correria e a nossa equipe brincando junto. A entrada é presente de quem convidou, e adulto também entra sem pagar.</p>
+          <p className="mt-2">É uma tarde inteira de brinquedos, correria e a nossa equipe brincando junto{info.horario ? ` (${info.horario})` : ''}. A entrada é presente de quem convidou, e adulto também entra sem pagar.</p>
           <p className="mt-2">Confirma aqui <b>o quanto antes</b> pra gente deixar tudo pronto pra ela 💜</p>
         </div>
         ) : (
         <div className="rounded-2xl bg-white p-5 shadow-sm border border-gray-200 text-gray-700">
-          <p><b>{reais(info.preco_entrada_centavos)}</b> a entrada da criança. 4 horas de brinquedos com a nossa equipe.</p>
+          <p><b>{reais(info.preco_entrada_centavos)}</b> a entrada da criança. Brinquedos com a nossa equipe{info.horario ? `, ${info.horario}` : ''}.</p>
           <p className="mt-1">Adulto não paga entrada.</p>
           {info.no_dia
             ? <p className="mt-1">Hoje é o dia da festa: a inscrição segue aberta aqui, com o valor da entrada na hora.</p>
