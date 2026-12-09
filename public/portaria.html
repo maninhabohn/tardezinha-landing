@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Portaria · Show de Bola</title>
+<style>
+  :root { --roxo:#654391; --azul:#1c3896; --verde:#9bd11e; --cinza:#f2f2f5; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--cinza); color:#222; }
+  header { position:sticky; top:0; z-index:5; background:var(--roxo); color:#fff; padding:12px 14px 10px; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+  h1 { margin:0; font-size:17px; }
+  .placar { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .placar span { background:rgba(255,255,255,.18); border-radius:20px; padding:4px 10px; font-size:13px; }
+  .placar b { font-size:15px; }
+  #busca { width:100%; margin-top:10px; padding:11px 12px; font-size:16px; border:0; border-radius:10px; }
+  main { padding:10px 10px 80px; }
+  .fam { background:#fff; border-radius:12px; margin-bottom:12px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .fam h2 { margin:0; padding:10px 12px; font-size:16px; background:var(--azul); color:#fff; display:flex; justify-content:space-between; align-items:center; }
+  .fam h2 small { font-weight:400; font-size:13px; opacity:.9; }
+  .pessoa { display:flex; align-items:center; gap:10px; padding:11px 12px; border-top:1px solid #eee; cursor:pointer; user-select:none; }
+  .pessoa .ck { width:28px; height:28px; border-radius:8px; border:2px solid #bbb; flex:none; display:flex; align-items:center; justify-content:center; font-size:18px; color:#fff; }
+  .pessoa.ok { background:#f1f9e4; }
+  .pessoa.ok .ck { background:#4caf50; border-color:#4caf50; }
+  .pessoa .nome { flex:1; font-size:16px; }
+  .pessoa .tag { font-size:12px; color:#666; margin-left:4px; }
+  .pessoa .hora { font-size:12px; color:#4caf50; }
+  .tipo-formando .nome { font-weight:700; color:var(--roxo); }
+  .mais { display:flex; gap:6px; padding:10px 12px; border-top:1px dashed #ddd; background:#fafafa; }
+  .mais input { flex:1; padding:9px; font-size:15px; border:1px solid #ccc; border-radius:8px; }
+  .mais select, .mais button { padding:9px; font-size:14px; border-radius:8px; border:1px solid #ccc; }
+  .mais button { background:var(--roxo); color:#fff; border:0; font-weight:600; }
+  .amais .tag { color:#d32f2f; font-weight:600; }
+  #erro { display:none; margin:40px 20px; text-align:center; font-size:17px; }
+  #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#333; color:#fff; padding:9px 16px; border-radius:20px; font-size:14px; display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo">Portaria</h1>
+  <div class="placar" id="placar"></div>
+  <input id="busca" type="search" placeholder="Buscar nome ou família…" autocomplete="off">
+</header>
+<main id="lista"></main>
+<div id="erro">Link sem chave válida. Peça o link certo pra Ana.</div>
+<div id="toast"></div>
+<script>
+const URL_ = "https://dtrlqokydyjkwanjrabe.supabase.co/rest/v1/rpc/";
+const ANON = "sb_publishable_JE57XcZF3Q9baupO7nQrCA_fGfl2inE";
+const KEY = new URLSearchParams(location.search).get("k") || "";
+let dados = [], abertoMais = null;
+
+async function rpc(fn, body) {
+  const r = await fetch(URL_ + fn, { method:"POST", headers:{ apikey:ANON, "Content-Type":"application/json" }, body:JSON.stringify(body) });
+  return r.json();
+}
+function toast(t) { const el=document.getElementById("toast"); el.textContent=t; el.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.display="none",1800); }
+function esc(s) { return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function sem(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); }
+
+async function carregar() {
+  const r = await rpc("evento_lista", { p_key: KEY });
+  if (!r.ok) { document.getElementById("erro").style.display="block"; document.querySelector("header").style.display="none"; return; }
+  document.getElementById("titulo").textContent = r.titulo;
+  dados = r.convidados;
+  desenhar();
+}
+
+function desenhar() {
+  const q = sem(document.getElementById("busca").value.trim());
+  const sentados = dados.filter(p => p.tipo==="adulto"||p.tipo==="crianca"||p.tipo==="professora");
+  const cheg = sentados.filter(p=>p.chegou).length;
+  const form = dados.filter(p=>p.tipo==="formando"), formOk=form.filter(p=>p.chegou).length;
+  const amais = dados.filter(p=>p.a_mais).length;
+  document.getElementById("placar").innerHTML =
+    `<span>Chegaram <b>${cheg}</b> de ${sentados.length}</span><span>Formatura <b>${formOk}</b>/${form.length}</span>` +
+    (amais ? `<span>Fora da lista <b>${amais}</b></span>` : "");
+  const fams = [];
+  dados.forEach(p => { let f=fams.find(x=>x.nome===p.familia); if(!f){f={nome:p.familia,pessoas:[]};fams.push(f);} f.pessoas.push(p); });
+  let html = "";
+  fams.forEach(f => {
+    const vis = q ? f.pessoas.filter(p => sem(p.nome).includes(q) || sem(f.nome).includes(q)) : f.pessoas;
+    if (!vis.length) return;
+    const ok = f.pessoas.filter(p=>p.chegou).length;
+    html += `<section class="fam"><h2>${esc(f.nome)} <small>${ok}/${f.pessoas.length}</small></h2>`;
+    vis.forEach(p => {
+      const tag = p.a_mais ? "fora da lista" : (p.tipo==="formando" ? "🎓 formatura" : (p.detalhe||""));
+      html += `<div class="pessoa tipo-${p.tipo} ${p.chegou?"ok":""} ${p.a_mais?"amais":""}" data-id="${p.id}">
+        <div class="ck">${p.chegou?"✓":""}</div>
+        <div class="nome">${esc(p.nome)}<span class="tag">${esc(tag)}</span></div>
+        <div class="hora">${p.chegou&&p.chegou_at?p.chegou_at:""}</div></div>`;
+    });
+    if (!q) html += `<div class="mais" data-fam="${esc(f.nome)}">
+      <input placeholder="Chegou alguém fora da lista? Nome" maxlength="80">
+      <select><option value="adulto">adulto</option><option value="crianca">criança</option></select>
+      <button>+</button></div>`;
+    html += `</section>`;
+  });
+  document.getElementById("lista").innerHTML = html || "<p style='text-align:center'>Ninguém com esse nome.</p>";
+}
+
+document.getElementById("lista").addEventListener("click", async e => {
+  const btn = e.target.closest(".mais button");
+  if (btn) {
+    const box = btn.closest(".mais"), inp = box.querySelector("input"), nome = inp.value.trim();
+    if (!nome) { inp.focus(); return; }
+    btn.disabled = true;
+    const r = await rpc("evento_a_mais", { p_key:KEY, p_familia:box.dataset.fam, p_nome:nome, p_tipo:box.querySelector("select").value });
+    btn.disabled = false;
+    if (r.ok) { toast("Anotado: "+nome); inp.value=""; carregar(); } else toast("Não salvou, tenta de novo");
+    return;
+  }
+  const el = e.target.closest(".pessoa"); if (!el) return;
+  const p = dados.find(x=>x.id===el.dataset.id); if (!p) return;
+  const novo = !p.chegou;
+  if (!novo && !confirm(`Desmarcar ${p.nome}?`)) return;
+  p.chegou = novo; p.chegou_at = novo ? new Date().toTimeString().slice(0,5) : null; desenhar();
+  const r = await rpc("evento_marcar", { p_key:KEY, p_id:p.id, p_chegou:novo });
+  if (!r.ok) { toast("Não salvou, tenta de novo"); carregar(); }
+});
+document.getElementById("lista").addEventListener("keydown", e => { if (e.key==="Enter" && e.target.closest(".mais input")) e.target.closest(".mais").querySelector("button").click(); });
+document.getElementById("busca").addEventListener("input", desenhar);
+carregar();
+setInterval(() => { if (document.activeElement?.tagName !== "INPUT") carregar(); }, 15000);
+</script>
+</body>
+</html>
