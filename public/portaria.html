@@ -99,7 +99,7 @@ function desenhar() {
     if (!vis.length) return;
     const ok = f.pessoas.filter(p=>p.chegou).length;
     html += `<section class="fam"><h2>${esc(f.nome)} <small>${ok}/${f.pessoas.length}</small></h2>`;
-    if (f.nome === BECKER) html += `<div class="aviso">Duas mesas separadas: ao tocar no nome, pergunta "mesa 1 ou 2?" e a pessoa passa pro grupo da mesa.</div>`;
+    if (f.nome.startsWith(BECKER + " · MESA")) html += `<div class="aviso">Mesas separadas, divisão feita pela família. Mostrar a ${esc(f.nome.slice(-6).toLowerCase())}, longe da outra.</div>`;
     vis.forEach(p => {
       const tag = p.a_mais ? "fora da lista" : (p.tipo==="formando" ? "🎓 formatura" : (p.detalhe||""));
       html += `<div class="pessoa tipo-${p.tipo} ${p.chegou?"ok":""} ${p.a_mais?"amais":""}" data-id="${p.id}">
