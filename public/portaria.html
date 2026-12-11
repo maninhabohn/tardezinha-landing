@@ -33,6 +33,12 @@
   .mais button { background:var(--roxo); color:#fff; border:0; font-weight:600; }
   .amais .tag { color:#d32f2f; font-weight:600; }
   #erro { display:none; margin:40px 20px; text-align:center; font-size:17px; }
+  #mesa { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; z-index:20; }
+  #mesa .cx { background:#fff; border-radius:14px; padding:18px; width:86%; max-width:340px; text-align:center; }
+  #mesa p { font-size:17px; font-weight:600; margin:0 0 14px; }
+  #mesa button { display:block; width:100%; margin:8px 0; padding:14px; font-size:18px; font-weight:700; border:0; border-radius:10px; background:var(--azul); color:#fff; }
+  #mesa button.nao { background:#ddd; color:#333; font-size:14px; padding:10px; }
+  .aviso { padding:8px 12px; font-size:13px; background:#fff3cd; color:#6b5200; }
   #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#333; color:#fff; padding:9px 16px; border-radius:20px; font-size:14px; display:none; }
 </style>
 </head>
@@ -45,11 +51,20 @@
 <main id="lista"></main>
 <div id="erro">Link sem chave válida. Peça o link certo pra Ana.</div>
 <div id="toast"></div>
+<div id="mesa"><div class="cx"><p></p><button data-m="1">MESA 1</button><button data-m="2">MESA 2</button><button data-m="0" class="nao">cancelar</button></div></div>
 <script>
 const URL_ = "https://dtrlqokydyjkwanjrabe.supabase.co/rest/v1/rpc/";
 const ANON = "sb_publishable_JE57XcZF3Q9baupO7nQrCA_fGfl2inE";
 const KEY = new URLSearchParams(location.search).get("k") || "";
 let dados = [], abertoMais = null;
+const BECKER = "Família da Aurora Becker";
+function perguntaMesa(nome) {
+  return new Promise(res => {
+    const d = document.getElementById("mesa"); d.querySelector("p").textContent = nome + ": mesa 1 ou mesa 2?";
+    d.style.display = "flex";
+    d.onclick = e => { const b = e.target.closest("button"); if (!b) return; d.style.display = "none"; res(Number(b.dataset.m) || 0); };
+  });
+}
 
 async function rpc(fn, body) {
   const r = await fetch(URL_ + fn, { method:"POST", headers:{ apikey:ANON, "Content-Type":"application/json" }, body:JSON.stringify(body) });
@@ -84,6 +99,7 @@ function desenhar() {
     if (!vis.length) return;
     const ok = f.pessoas.filter(p=>p.chegou).length;
     html += `<section class="fam"><h2>${esc(f.nome)} <small>${ok}/${f.pessoas.length}</small></h2>`;
+    if (f.nome === BECKER) html += `<div class="aviso">Duas mesas separadas: ao tocar no nome, pergunta "mesa 1 ou 2?" e a pessoa passa pro grupo da mesa.</div>`;
     vis.forEach(p => {
       const tag = p.a_mais ? "fora da lista" : (p.tipo==="formando" ? "🎓 formatura" : (p.detalhe||""));
       html += `<div class="pessoa tipo-${p.tipo} ${p.chegou?"ok":""} ${p.a_mais?"amais":""}" data-id="${p.id}">
@@ -115,6 +131,12 @@ document.getElementById("lista").addEventListener("click", async e => {
   const p = dados.find(x=>x.id===el.dataset.id); if (!p) return;
   const novo = !p.chegou;
   if (!novo && !confirm(`Desmarcar ${p.nome}?`)) return;
+  if (novo && p.familia === BECKER && p.tipo !== "formando") {
+    const m = await perguntaMesa(p.nome); if (!m) return;
+    const rm = await rpc("evento_mesa", { p_key:KEY, p_id:p.id, p_mesa:m });
+    if (!rm.ok) { toast("Não salvou a mesa, tenta de novo"); return; }
+    p.familia = BECKER + " · MESA " + m; toast(p.nome + " → mesa " + m);
+  }
   p.chegou = novo; p.chegou_at = novo ? new Date().toTimeString().slice(0,5) : null; desenhar();
   const r = await rpc("evento_marcar", { p_key:KEY, p_id:p.id, p_chegou:novo });
   if (!r.ok) { toast("Não salvou, tenta de novo"); carregar(); }
